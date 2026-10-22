@@ -689,7 +689,7 @@ const STUDENT_URL_DEFAULT="https://dybdaechi.github.io/DT_Major-Voca/";
 function studentUrl(){ return store.get("wm_student_url", STUDENT_URL_DEFAULT) || STUDENT_URL_DEFAULT; }
 function linkFor(r){ const g=/E5(·|$)/.test(r.cls||"")? "E5" : "M1"; return studentUrl()+"?g="+g+"&k="+encodeURIComponent(r.cls||"")+"&c="+encodeURIComponent((r.code||"").replace(/\s/g,"")); }
 function todayDow(){ return ["일","월","화","수","목","금","토"][new Date().getDay()]+"요일"; }
-function noticeFor(r){ return `[${noticeTitle(r.cls)}]\n${r.name} 학생, ${todayDow()} 단어 재시입니다.\n\n범위: ${labelOf(r)} (통과 ${r.pass}% 이상)\n${limitText(r)}\n\n아래 링크를 누르면 바로 시험 화면으로 들어가요. 이름만 쓰고 시작하세요.\n${linkFor(r)}\n\n재시험 코드: ${r.code}\n\n시험이 끝나면 '결과 복사'를 눌러 선생님께 보내 주세요.`; }
+function noticeFor(r){ return `[${noticeTitle(r.cls)}]\n${r.name} 학생, 단어 재시 봐야 합니다.\n\n범위: ${labelOf(r)} (통과 ${r.pass}% 이상)\n${limitText(r)}\n\n아래 링크를 누르면 바로 시험 화면으로 들어가요. 이름만 쓰고 시작하세요.\n${linkFor(r)}\n\n재시험 코드: ${r.code}\n\n시험이 끝나면 '결과 복사'를 눌러 선생님께 보내 주세요.`; }
 
 function render(){
   const cls=$("fClass").value;
