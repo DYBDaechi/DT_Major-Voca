@@ -556,17 +556,25 @@ function drawTest(){
     if(NOSUG){ x.type="password"; x.autocomplete="new-password"; x.setAttribute("data-lpignore","true"); x.setAttribute("data-1p-ignore",""); x.classList.add("nosug"); }
     return x; };
   const inputs=[mkInput(T.ans[T.i][0],"영어 단어 입력","tin")]; box.appendChild(inputs[0]);
+  const guard=x=>{ if(!T||!T.official) return; let prev=x.value;
+    x.addEventListener("paste",e=>{ e.preventDefault(); warnTyping(); });
+    x.addEventListener("drop",e=>{ e.preventDefault(); });
+    x.addEventListener("beforeinput",e=>{ if(e.inputType==="insertReplacementText"||e.inputType==="insertFromPaste"||e.inputType==="insertFromDrop"){ e.preventDefault(); warnTyping(); } });
+    x.addEventListener("input",()=>{ if(x.value.length - prev.length > 2){ x.value=prev; x.blur(); setTimeout(()=>x.focus({preventScroll:true}),0); warnTyping(); } else prev=x.value; });
+  };
   w.rel.forEach((r,k)=>{ const row=document.createElement("div"); row.className="relrow";
     const tag=document.createElement("span"); tag.className="pill tag "+r[0]; tag.textContent=RELNAME[r[0]];
     const ko=document.createElement("span"); ko.className="relko"; ko.textContent=r[1]||"뜻 없이 단어만 쓰세요";
     const inp=mkInput(T.ans[T.i][k+1], RELNAME[r[0]]+" 입력"); inputs.push(inp);
     row.append(tag,ko,inp); box.appendChild(row); });
+  inputs.forEach(guard);
   inputs.forEach((inp,k)=>inp.addEventListener("keydown",e=>{ if(e.key!=="Enter" || e.isComposing) return; e.preventDefault(); if(k<inputs.length-1) inputs[k+1].focus(); else submitAnswer(); }));
   $("tNext").textContent = T.i===T.q.length-1 ? "제출" : "다음";
   $("tFeedback").hidden=true;
   inputs[0].focus({preventScroll:true});
 }
 const NOSUG = false; // password-style fields made phones offer "save/fill password", so they stay plain text fields
+function warnTyping(){ const fb=$("tFeedback"); fb.hidden=false; fb.className="err"; fb.textContent="자동완성·붙여넣기는 쓸 수 없어요. 한 글자씩 직접 입력해 주세요."; clearTimeout(warnTyping._t); warnTyping._t=setTimeout(()=>{ if(T&&T.official) fb.hidden=true; },2500); }
 function saveAns(){ if(T) T.ans[T.i]=[...$("tInputs").querySelectorAll("input")].map(x=>x.value); }
 const submitAnswer = e=>{
   saveAns();
