@@ -684,6 +684,25 @@ function noticeTitle(cls){ cls=cls||""; if(/E5(·|$)/.test(cls)) return "E5 Herm
 const FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfID1MaBmAQTj6Bku5hzGHnKAdJrctREc9o0UK6hG5Gk86zCg/formResponse";
 const FORM_FIELDS={name:"entry.1036635173", cls:"entry.2039515947", range:"entry.1351378639", code:"entry.4556721", score:"entry.47966202", at:"entry.90218064", vc:"entry.1596331366"};
 const SHEET_ID_DEFAULT="1_VtjdC9I4ZCoj1FRMzDRoQNMmDd12pufcMpR7THtC4s";
+function findValues(res){
+  let out=null; const seen=new Set();
+  const walk=(o,d)=>{ if(out||!o||d>6||typeof o!=="object"||seen.has(o)) return; seen.add(o);
+    if(Array.isArray(o.values) && o.values.length && Array.isArray(o.values[0])){ out=o.values; return; }
+    for(const k in o){ const v=o[k]; if(typeof v==="string" && v.trim().startsWith("{")){ try{ walk(JSON.parse(v),d+1); }catch(e){} } else walk(v,d+1); } };
+  walk(res,0); return out;
+}
+function findCsv(res){
+  const cands=[]; const seen=new Set();
+  const walk=(o,d)=>{ if(!o||d>6) return; if(typeof o==="string"){ cands.push(o); return; } if(typeof o!=="object"||seen.has(o)) return; seen.add(o); for(const k in o) walk(o[k],d+1); };
+  walk(res,0);
+  for(const c of cands){
+    if(c.includes("이름") && c.includes(",")) return c;
+    const t=c.trim();
+    if(t.startsWith("{")){ try{ const r=findCsv(JSON.parse(t)); if(r) return r; }catch(e){} continue; }
+    if(/^[A-Za-z0-9+/=\s]{16,}$/.test(t)){ try{ const txt=new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),ch=>ch.charCodeAt(0))); if(txt.includes("이름")) return txt; }catch(e){} }
+  }
+  return null;
+}
 function sheetId(){ return store.get("wm_sheet_id", SHEET_ID_DEFAULT) || SHEET_ID_DEFAULT; }
 const STUDENT_URL_DEFAULT="https://dybdaechi.github.io/DT_Major-Voca/";
 function studentUrl(){ return store.get("wm_student_url", STUDENT_URL_DEFAULT) || STUDENT_URL_DEFAULT; }
