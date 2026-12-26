@@ -344,6 +344,19 @@ function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.fl
 const pad2 = n => String(n).padStart(2,"0");
 function norm(s){ return (s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’‘`]/g,"'").replace(/\s+/g," ").trim(); }
 
+/* ---- name check: 출석부 이름(한글 2~5글자)만, 비속어·장난 이름 막기 ---- */
+const BADWORDS=["시발","씨발","씨바","시바","씨팔","시팔","씹","쌍놈","병신","븅신","빙신","병싄","좆","존나","졸라","개새","새끼","섀끼","쉐끼","미친","미쳤","닥쳐","꺼져","지랄","염병","엿먹","느금","니미","니애미","애미","애비","엠창","걸레","보지","자지","섹스","야동","똥","오줌","쓰레기","등신","찐따","한남","김치녀","대가리","꼴통","호구","바보","멍청","개같","개년","이년","저년","미친년","놈","일베","메갈","틀딱","급식충"];
+const FAKENAMES=["학생","테스트","익명","누구","몰라","모름","이름","아무개","홍길동","김철수","김영희","선생님","선생","쌤","관리자","나","저","본인","없음"];
+function nameProblem(raw){
+  const n=(raw||"").replace(/\s+/g,"");
+  if(!n) return "이름을 써 주세요.";
+  if(/[ㄱ-ㅎㅏ-ㅣ]/.test(n)) return "ㅇㅇ 같은 자음·모음 말고, 출석부 이름 그대로 써 주세요.";
+  if(!/^[가-힣]{2,5}$/.test(n)) return "이름은 출석부 이름 그대로, 한글 2~5글자로만 써 주세요. (숫자·영어·기호 안 돼요)";
+  if(/^(.)\1+$/.test(n)) return "진짜 이름을 써 주세요.";
+  if(FAKENAMES.includes(n)) return "진짜 이름(출석부 이름)을 써 주세요.";
+  if(BADWORDS.some(w=>n.includes(w))) return "이 이름은 쓸 수 없어요. 출석부 이름 그대로 써 주세요.";
+  return "";
+}
 /* ---- day ranges ---- */
 function parseDays(str){
   const out=new Set(); str=(str||"").replace(/\s/g,"").replace(/[-–—]/g,"~");
@@ -707,10 +720,10 @@ $("sName2").addEventListener("change",()=>{ const v=$("sName2").value.trim(); st
 $("sName").addEventListener("change",()=>{ $("sName2").value=$("sName").value.trim(); });
 $("pSelf").onclick=()=>{
   const err=$("selfErr"); err.hidden=true; const G=SELF[curGrade()], B=BOOKS[curBook], ds=sortedPicked();
-  const name=$("sName2").value.trim(), cls=$("sCls").value;
+  const name=$("sName2").value.replace(/\s+/g,""), cls=$("sCls").value;
   const fail=t=>{ err.textContent=t; err.hidden=false; };
   if(!cls) return fail("반을 골라 주세요.");
-  if(!name){ $("sName2").focus(); return fail("이름을 써 주세요."); }
+  { const np=nameProblem(name); if(np){ $("sName2").focus(); return fail(np); } }
   if(!ds.length) return fail(`${B.unit==="Unit"?"Unit을":"Day를"} 먼저 골라 주세요.`);
   if(ds.length!==ds[ds.length-1]-ds[0]+1) return fail(`${B.unit}는 이어서 골라 주세요. (예: 3, 4, 5)`);
   if(ds.length>B.maxSpan) return fail(`한 번에 ${B.maxSpan}개까지만 볼 수 있어요.`);
@@ -724,8 +737,8 @@ $("wSpell").onclick=()=>startTest(shuffle(wrongList().map(e=>ALL.get(e))), {offi
 
 $("sCode").addEventListener("input",()=>{ const c=readCode($("sCode").value), el=$("sCodeInfo"); if(!c){ el.hidden=true; return; } el.hidden=false; const ex=c.sec? extraSec($("sName").value, c.code) : undefined; el.textContent=`${labelOf(c)} · 통과 ${c.pass}% · `+limitText(ex===undefined? c : {...c, sec:ex})+". 문제 순서는 볼 때마다 섞여요."; });
 $("sStartTest").onclick=()=>{
-  const name=$("sName").value.trim(), err=$("sErr"); err.hidden=true;
-  if(!name){ err.textContent="이름을 먼저 써 주세요."; err.hidden=false; $("sName").focus(); return; }
+  const name=$("sName").value.replace(/\s+/g,""), err=$("sErr"); err.hidden=true;
+  { const np=nameProblem(name); if(np){ err.textContent=np; err.hidden=false; $("sName").focus(); return; } }
   const c=readCode($("sCode").value);
   if(!c){ err.textContent="코드가 맞지 않아요. 선생님이 보내 준 두 단어를 그대로 써 주세요. (예: 달달한 새우)"; err.hidden=false; return; }
   store.set("wm_name",name);
